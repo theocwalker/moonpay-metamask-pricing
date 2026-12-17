@@ -1,28 +1,40 @@
 # MoonPay pricing on MetaMask
 
-[Open the analysis notebook](./MoonPay_Pricing_Decision.ipynb)
+[Read the notebook](./MoonPay_Pricing_Decision.ipynb) · [Open in Colab](https://colab.research.google.com/github/theocwalker/moonpay-metamask-pricing/blob/main/MoonPay_Pricing_Decision.ipynb)
 
-Would a lower fee earn enough additional orders to increase MoonPay’s gross profit?
+**I’d keep fees unchanged while checking settlement margins.** Take two UK bank transfers for USDT on Ethereum. At £30, a 14p fee cut would have beaten Revolut in three quote checks. At £200, MoonPay already led twice and could have charged 20p more without losing first place in either check.
 
-**Keep the current fee while checking margins and eligible traffic.** A 14p reduction on a £30 UK bank transfer for USDT on Ethereum would have beaten the leading price in three quote checks. A 0.02% improvement in the competing quote would have erased that lead in two of them.
+The commercial question is how much demand would change. At an assumed 50p contribution on the £30 order, the cut needs **38.9% more completions** to break even. Moving from 10% to 14% conversion would add just £4 per 10,000 eligible customers. The quotes contain no customer outcomes or realized margins.
 
-At an assumed 50p contribution per order and 10% baseline conversion, the discounted offer needs 13.89% conversion to break even. At 14%, the gain is £4 per 10,000 eligible customers. These figures illustrate a decision threshold. The quote data contain no customer purchases or realized margins.
+## What I would investigate
 
-## What the notebook covers
-
-| Sections | Analysis |
+| Finding | Next step |
 | --- | --- |
-| 1–4 | Collect quotes, validate responses and reconcile customer costs with displayed fees. |
-| 5–7 | Compare provider coverage, price rankings, missing offers and the effect of rounding. |
-| 8–10 | Compare fee policies, size a randomized experiment and evaluate targeted incentives. |
-| 11 | Check the BigQuery upload receipt and export the analysis. |
+| MoonPay appeared in 324 of 432 requests. Half of the 108 absences were at 30,000 local units. | Check transaction limits and provider errors. |
+| MoonPay won 55 of 218 competitive appearances. On lists without reported errors, all 48 wins had negative estimated spreads. | Reconcile the reference rates against actual execution and settlement costs. |
+| A simulated 10 bp fee increase kept first place in both passes for 17 of 23 repeat winners. | Recheck those leads on other days before testing higher fees. |
+| Accounting for token precision raised three-check wins from 3 to 10 across 14 complete cases. | Confirm payout rounding and test a cut only where the margin supports it. |
 
-The main sample covers 216 purchase scenarios in Germany, the UK and California on 15 December 2026. Two passes over about 9½ minutes returned 1,211 quotes from 11 brands. A separate follow-up returned 57 quotes across 15 selected scenarios. The short collection window limits conclusions about longer-term pricing.
+I would run separate randomized tests for the two UK amounts. Measure 30-day gross profit per assigned customer, including nonbuyers, and track refunds, fraud and retention.
+
+## Reading the notebook
+
+- **Sections 1–5** cover collection, validation, provider comparisons and estimated spreads.
+- **Sections 6–8** compare discounts, fee increases and their break-even points.
+- **Sections 9–11** cover experiment design, targeted incentives and next steps.
+- **The appendix** contains the BigQuery checks and exports.
+
+The main sample includes 1,211 quotes from 11 brands across 216 purchase scenarios in Germany, the UK and California on 15 December 2026. Two passes took about 9½ minutes. A separate follow-up returned 57 quotes for 15 selected cases. The grid gives each scenario equal weight. Actual traffic and longer-term price stability remain unknown.
 
 ## Reproduce the results
 
-1. Open the notebook in Jupyter or Google Colab. A local run needs Python 3.10 or newer, pandas, NumPy, Matplotlib, Requests and IPython.
-2. Leave `RUN = 'snapshot'` and `BQ_UPLOAD = False`, then choose **Run all**. The notebook includes the saved quote data and runs without a wallet, live requests or Google Cloud access.
-3. The last cell writes `MoonPay_Pricing_Decision_Results.zip` with the tables, charts and quote records.
+In Colab, select **Runtime → Run all**. For a local run, I used Python 3.13 and the packages in [requirements.txt](./requirements.txt).
 
-For a separate BigQuery upload, use Colab and supply a project you control in section 11. Enabling the upload creates timestamped tables. The original upload counts and reconciliation checks are included in that section.
+```bash
+python -m pip install -r requirements.txt
+python -m jupyterlab MoonPay_Pricing_Decision.ipynb
+```
+
+Leave `RUN = 'snapshot'` and `BQ_UPLOAD = False` to use the embedded quotes without live API calls or cloud writes. The last cell creates `MoonPay_Pricing_Decision_Results.zip` with 54 tables, eight figures and two quote files.
+
+For a new BigQuery upload, use Colab, enter your own project ID in the appendix and enable the upload. Each run creates timestamped tables.
